@@ -456,7 +456,7 @@ function render(a){const T=DH>=1800,LY=T?{top:44,logoH:150,compH:92,crestY:192,c
  const kit=state.kit||(a.crest?kitMemo(a.crest):null)||{a:"#8a1c2b",sleeve:"#8a1c2b",trim:IVORY,num:"#fff7dc"};
  const cx=W/2;let y=LY.top;
  if(a.logo){const[nw,nh]=nat(a.logo),h=LY.logoH,w=Math.round(h*nw/nh);put(logo3d(a.logo,w,h),64,y,w,h)}
- if(a.comp){const[nw,nh]=nat(a.comp.img),h=LY.compH,w=Math.round(h*nw/nh);put(mark3d(a.comp.img,w,h),cx-w/2,y,w,h)}
+ if(a.comp){const[nw,nh]=nat(a.comp.img),h=LY.compH,w=Math.round(h*nw/nh);put(mark3d(a.comp.img,w,h),W-64-w,y+Math.round((LY.logoH-h)/2),w,h)}
  y=LY.crestY;if(a.crest){put(crest3d(a.crest,LY.crest),cx-LY.crest/2,y,LY.crest,LY.crest);y+=LY.crest+(T?22:14)}else y+=30;
  const name=(state.teamName||"MI EQUIPO").toUpperCase(),s=fit(name,W-150,LY.nm,'"Kaushan Script",cursive',400);ctx.textAlign="center";ctx.textBaseline="top";ctx.font=`400 ${s}px "Kaushan Script",cursive`;ctx.letterSpacing="1px";ctx.fillStyle=GOLD;ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=(10)*K;ctx.fillText(name,cx,y);ctx.letterSpacing="0px";ctx.shadowBlur=(0)*K;ctx.shadowColor="transparent";
  ctx.font=`400 ${LY.sub}px "Kaushan Script",cursive`;ctx.fillStyle=DIM;ctx.fillText("XI inicial",cx,y+s*1.12);
