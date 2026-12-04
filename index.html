@@ -186,6 +186,7 @@ img { display: block; }
 .btn.gold:hover { background: linear-gradient(180deg, #fff5d9 0%, #f1e1b2 100%); border-color: #fff8e3; }
 .btn.gold svg { stroke-width: 1.9; }
 .btn.ghost svg { width: 15px; height: 15px; opacity: 0.8; }
+a.btn { text-decoration: none; color: inherit; }
 
 /* ───────────────────────── layout ───────────────────────── */
 
@@ -1708,6 +1709,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   .brand-copy p { display: none; }
   .brand-divider { height: 24px; }
   #resetBtn { display: none; }
+  #plantilla11Link span { display: none; }
+  #plantilla11Link { padding: 0 10px; }
   .btn { height: 36px; font-size: 11px; padding: 0 11px; }
   .btn.gold svg { display: none; }
 
@@ -1764,6 +1767,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         </div>
       </div>
       <div class="top-actions">
+        <a class="btn ghost" id="plantilla11Link" href="plantilla-11.html" title="Abrir la Plantilla 11 (once inicial)" aria-label="Abrir la Plantilla 11">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.6"/><path d="M8 4v3.5h8V4"/><path d="M8 20v-3.5h8V20"/></svg>
+          <span>Plantilla 11</span>
+        </a>
         <button class="btn ghost" id="resetBtn" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           Reiniciar
