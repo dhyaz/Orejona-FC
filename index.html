@@ -1711,6 +1711,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   #resetBtn { display: none; }
   #plantilla11Link span { display: none; }
   #plantilla11Link { padding: 0 10px; }
+  #exportLinkTop span { display: none; }
+  #exportLinkTop { padding: 0 10px; }
+  .brand-copy, .brand-divider { display: none; }
   .btn { height: 36px; font-size: 11px; padding: 0 11px; }
   .btn.gold svg { display: none; }
 
@@ -1774,6 +1777,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         <button class="btn ghost" id="resetBtn" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           Reiniciar
+        </button>
+        <button class="btn ghost" id="exportLinkTop" type="button" title="Generar un enlace de la imagen" aria-label="Exportar a enlace">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>
+          <span>Enlace</span>
         </button>
         <button class="btn gold" id="exportTop" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -1936,6 +1943,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
               Subir foto de fondo
             </label>
+            <button class="photo-upload" type="button" id="photoLink" title="Pega el enlace de una imagen (BasePic, ImgBB…)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>
+              Pegar enlace
+            </button>
             <button class="photo-upload" type="button" id="resetView">Reiniciar vista</button>
             <button class="link-btn" type="button" id="clearPhoto">Quitar</button>
           </div>
@@ -2096,6 +2107,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   <script src="data-core.js?v=20261129"></script>
   <script src="data-teams-1.js?v=20261129"></script>
   <script src="data-teams-2.js?v=20261129"></script>
+  <script src="img-link.js?v=20261202"></script>
   <script>
 (() => {
   "use strict";
@@ -2902,17 +2914,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     els.viewport.classList.toggle("can-drag", active);
   }
 
-  async function loadPhotoFile(file) {
-    if (!file) return;
-    const okType = /^image\//.test(file.type) || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name || "");
+  async function loadPhotoFile(file, pre) {
+    if (!file && !pre) return;
+    const okType = pre || /^image\//.test(file.type) || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name || "");
     if (!okType) {
       toast("Ese archivo no es una imagen (usa JPG, PNG o WebP).", 2800);
       return;
     }
     toast("Cargando foto…", 1200);
     try {
-      let src;
-      try {
+      let src = pre || null;
+      if (!src) try {
         src = await createImageBitmap(file, { imageOrientation: "from-image" });
       } catch (e) {
         const url = URL.createObjectURL(file);
@@ -4552,7 +4564,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     }
   }
 
-  async function exportPng() {
+  async function exportPng(mode) {
     let usePhoto = false;
     if (els.loader.classList.contains("show")) return;
     els.loader.classList.add("show");
@@ -4629,6 +4641,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
           : state.mode === "head"
           ? `orejona-titulares-${STAGE_W}x${STAGE_H}.png`
           : `orejona-${clean(teamsById.get(state.team.a)?.name)}-vs-${clean(teamsById.get(state.team.b)?.name)}-${clean(compsById.get(state.comp)?.id)}.png`;
+      if (mode === "blob") { URL.revokeObjectURL(url); return { blob, name: usePhoto ? file.replace(/\.png$/, "-foto.png") : file }; }
       a.download = usePhoto ? file.replace(/\.png$/, "-foto.png") : file;
       a.href = url;
       document.body.appendChild(a);
@@ -4648,6 +4661,29 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   }
 
   /* ───────────── events ───────────── */
+
+  /* ───────────── enlaces: imagen por URL + exportar a enlace (img-link.js) ───────────── */
+  const OL = window.OrejonaLinks;
+  if (OL) {
+    document.getElementById("photoLink").addEventListener("click", () =>
+      OL.openPhoto((img) => loadPhotoFile(null, img))
+    );
+    document.getElementById("exportLinkTop").addEventListener("click", () =>
+      OL.openExport(() => exportPng("blob"))
+    );
+    /* pegar un enlace (Ctrl+V) en cualquier parte → se muestra la imagen */
+    window.addEventListener("paste", (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+      const txt = ((e.clipboardData && e.clipboardData.getData("text")) || "").trim();
+      if (!txt || /\s/.test(txt) || !OL.looksLikeUrl(txt)) return;
+      e.preventDefault();
+      toast("Cargando imagen…", 1500);
+      OL.loadImage(txt).then((r) => loadPhotoFile(null, r.img)).catch((err) => toast(err.message, 3800));
+    });
+  } else {
+    document.getElementById("photoLink").hidden = true;
+    document.getElementById("exportLinkTop").hidden = true;
+  }
 
   function bindEvents() {
     $$(".view-switch [data-bg]").forEach((btn) => {
