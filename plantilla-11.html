@@ -458,21 +458,21 @@ function bgLayer(){if(!state.bgOn||state.bgA<=0)return;ctx.save();ctx.globalAlph
  let g=ctx.createLinearGradient(0,0,0,DH);g.addColorStop(0,"#07110c");g.addColorStop(.5,"#0b1d13");g.addColorStop(1,"#060706");ctx.fillStyle=g;ctx.fillRect(0,0,W,DH);
  const cy=PY+PH*.55,r=ctx.createRadialGradient(W/2,cy,PH*.08,W/2,cy,PH*.95);r.addColorStop(0,"rgba(34,92,56,.55)");r.addColorStop(1,"rgba(34,92,56,0)");ctx.fillStyle=r;ctx.fillRect(0,0,W,DH);
  const h=ctx.createRadialGradient(W/2,0,0,W/2,0,W*.95);h.addColorStop(0,"rgba(241,228,189,.11)");h.addColorStop(1,"rgba(241,228,189,0)");ctx.fillStyle=h;ctx.fillRect(0,0,W,DH);ctx.restore()}
-function render(a){const T=DH>=1800,LY=T?{top:44,logoH:150,compH:92,crestY:192,crest:170,nm:56,sub:34,PY:540,PH:1070,bo:86,bh:56,br:104,bs:44,bf:28}:{top:34,logoH:118,compH:84,crestY:130,crest:124,nm:46,sub:28,PY:392,PH:766,bo:76,bh:44,br:82,bs:38,bf:25};PY=LY.PY;PH=LY.PH;PS=.72+.28*(PH/1090);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.setTransform(K,0,0,K,0,0);ctx.letterSpacing="0px";photoLayer();bgLayer();
+function render(a){const T=DH>=1800,LY=T?{top:44,logoH:150,compH:92,crestY:60,crest:196,ng:46,sg:14,nm:56,sub:34,PY:540,PH:1070,bo:86,bh:56,br:104,bs:44,bf:28}:{top:34,logoH:118,compH:84,crestY:40,crest:136,ng:40,sg:12,nm:46,sub:28,PY:392,PH:766,bo:76,bh:44,br:82,bs:38,bf:25};PY=LY.PY;PH=LY.PH;PS=.72+.28*(PH/1090);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.setTransform(K,0,0,K,0,0);ctx.letterSpacing="0px";photoLayer();bgLayer();
  const kit=state.kit||(a.crest?kitMemo(a.crest):null)||{a:"#8a1c2b",sleeve:"#8a1c2b",trim:IVORY,num:"#fff7dc"};
  const cx=W/2;let y=LY.top;
  if(a.logo){const[nw,nh]=nat(a.logo),h=LY.logoH,w=Math.round(h*nw/nh);put(logo3d(a.logo,w,h),64,y,w,h)}
  if(a.comp){const[nw,nh]=nat(a.comp.img),h=LY.compH,w=Math.round(h*nw/nh);put(mark3d(a.comp.img,w,h),W-64-w,y+Math.round((LY.logoH-h)/2),w,h)}
- y=LY.crestY;if(a.crest){put(crest3d(a.crest,LY.crest),cx-LY.crest/2,y,LY.crest,LY.crest);y+=LY.crest+(T?22:14)}else y+=30;
+ y=LY.crestY;if(a.crest){put(crest3d(a.crest,LY.crest),cx-LY.crest/2,y,LY.crest,LY.crest);y+=LY.crest+LY.ng}else y+=30;
  const name=(state.teamName||"MI EQUIPO").toUpperCase(),s=fit(name,W-150,LY.nm,'"Kaushan Script",cursive',400);ctx.textAlign="center";ctx.textBaseline="top";ctx.font=`400 ${s}px "Kaushan Script",cursive`;ctx.letterSpacing="1px";ctx.fillStyle=GOLD;ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=(10)*K;ctx.fillText(name,cx,y);ctx.letterSpacing="0px";ctx.shadowBlur=(0)*K;ctx.shadowColor="transparent";
- ctx.font=`400 ${LY.sub}px "Kaushan Script",cursive`;ctx.fillStyle=DIM;ctx.fillText("XI inicial",cx,y+s*1.12);
+ ctx.font=`400 ${LY.sub}px "Kaushan Script",cursive`;ctx.fillStyle=DIM;ctx.fillText("XI inicial",cx,y+s*1.12+LY.sg);
  pitchCached();
  const pos=FORMATIONS[state.formation];const order=state.players.map((p,i)=>({p,i,c:pos[i]||[.5,.5]})).sort((m,n)=>m.c[1]-n.c[1]);
  order.forEach(({p,i,c})=>{const[px,py]=P(c[0],c[1]);player(px,py,c[1],p,i,kit)});
  if(state.showBench){const by=PY+PH+LY.bo;ctx.textBaseline="middle";ctx.textAlign="center";
   if(state.coach){ctx.font='400 28px "Kaushan Script",cursive';const lab="Entrenador",lw=ctx.measureText(lab+"  ").width;ctx.font='400 38px "Kaushan Script",cursive';const cn=state.coach.toUpperCase(),nw=ctx.measureText(cn).width,x0=cx-(lw+nw)/2;ctx.textAlign="left";ctx.font='400 28px "Kaushan Script",cursive';ctx.fillStyle=DIM;ctx.fillText(lab,x0,by+2);ctx.font='400 38px "Kaushan Script",cursive';ctx.fillStyle=GOLD;ctx.fillText(cn,x0+lw,by)}
-  const bl=benchList();if(bl.length){ctx.textAlign="left";ctx.font='600 20px "Cinzel",serif';ctx.letterSpacing="4px";ctx.fillStyle=DIM;ctx.fillText("SUPLENTES",70,by+LY.bh);ctx.letterSpacing="0px";
-   bl.forEach((b,i)=>{const col=i%3,row=Math.floor(i/3),x=70+col*335,yy=by+LY.br+row*LY.bs;ctx.textAlign="left";ctx.font=`700 ${LY.bf}px "Cinzel",serif`;ctx.fillStyle=HI;ctx.fillText(b.n,x,yy);ctx.fillStyle=IVORY;const z=fit(b.name.toUpperCase(),250,LY.bf,'"Kaushan Script",cursive',400);ctx.font=`400 ${z}px "Kaushan Script",cursive`;ctx.fillText(b.name.toUpperCase(),x+52,yy)})}}
+  const bl=benchList();if(bl.length){ctx.textAlign="left";ctx.font='400 28px "Kaushan Script",cursive';ctx.fillStyle=DIM;ctx.fillText("Suplentes",70,by+LY.bh);
+   bl.forEach((b,i)=>{const col=i%3,row=Math.floor(i/3),x=70+col*335,yy=by+LY.br+row*LY.bs;ctx.textAlign="left";ctx.font=`400 ${LY.bf}px "Kaushan Script",cursive`;ctx.fillStyle=HI;ctx.fillText(b.n,x,yy);ctx.fillStyle=IVORY;const z=fit(b.name.toUpperCase(),250,LY.bf,'"Kaushan Script",cursive',400);ctx.font=`400 ${z}px "Kaushan Script",cursive`;ctx.fillText(b.name.toUpperCase(),x+52,yy)})}}
 }
 let token=0;
 async function getAssets(){const comp=comps.find(c=>c.id===state.comp),[crest,logo,cimg]=await Promise.all([loadImg(state.crest),loadImg(state.fx3d?(D.logoFace||D.logo):(D.logo||D.logoFace)),comp?loadImg(comp.src):null]);return{crest,logo,comp:cimg?{img:cimg,h:comp.markHeight}:null}}
