@@ -1696,44 +1696,21 @@ input.range:focus-visible { outline: 2px solid rgba(241, 228, 189, 0.6); outline
   box-shadow: none;
   pointer-events: none;
 }
-.board-cover::before { display: none; } /* sin anillo marfil: el marco es propio */
-
-.cover-frame,
-.cover-frame-in { position: absolute; pointer-events: none; }
-
-/* marco doble fino: el color (liso o prisma) entra con --cover-bg */
-.cover-frame {
-  inset: calc(56px * var(--u, 1));
-  padding: calc(4px * var(--u, 1));
-  background: var(--cover-bg, #f1e4bd);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
-.cover-frame-in {
-  inset: calc(72px * var(--u, 1));
-  padding: calc(1.4px * var(--u, 1));
-  background: var(--cover-bg, #f1e4bd);
-  opacity: 0.72;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
+.board-cover::before { display: none; }
 
 /* el logo de la marca respira dentro del marco (arriba a la izquierda, algo más pequeño) */
 body[data-mode="cover"] .stage-logo {
-  left: calc(116px * var(--u, 1));
-  top: calc(108px * var(--u, 1));
+  left: auto;
+  right: calc(56px * var(--u, 1));
+  top: calc(56px * var(--u, 1));
   width: calc(127px * var(--u, 1));
 }
 
 /* escudo Champions (asset del proyecto, con relieve 3D): esquina inferior derecha, espejo de tu logo (116 lado / 108 abajo) */
 .cover-mark {
   position: absolute;
-  right: calc(116px * var(--u, 1));
-  bottom: calc(108px * var(--u, 1));
+  left: calc(56px * var(--u, 1));
+  bottom: calc(56px * var(--u, 1));
   width: calc(127px * var(--u, 1));
   height: auto;
   opacity: 0.96;
@@ -1781,7 +1758,7 @@ body[data-cover="ivory"] .cover-mark { display: none; }
 .cover-chip.ivory { background: #f1e4bd; }
 .cover-chip.prism {
   border-color: rgba(255, 255, 255, 0.28);
-  background: linear-gradient(135deg, #030a3b 0%, #00006b 12%, #0066ff 26%, #00e5ff 36%, #00e676 45%, #ffd600 54%, #ff6d00 63%, #ff1744 71%, #e6007e 78%, #6a00f4 88%, #00006b 100%);
+  background: linear-gradient(135deg, #020826 0%, #03124a 14%, #0a2bb8 30%, #0f56ff 45%, #1fa2ff 58%, #35e6ff 68%, #7c86ff 76%, #c15cff 83%, #ff59b0 89%, #ffb13d 94%, #ffe680 98%, #041a5e 100%);
 }
 
 /* mode visibility */
@@ -2137,8 +2114,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               </div>
               <!-- ───────── Portada: solo marco + logo ───────── -->
               <div class="board board-cover" id="boardCover" hidden>
-                <span class="cover-frame" aria-hidden="true"></span>
-                <span class="cover-frame-in" aria-hidden="true"></span>
                 <img class="cover-mark" id="coverMark" alt="UEFA Champions League" />
               </div>
             </div>
@@ -2199,7 +2174,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               </button>
               <button type="button" class="template-card" data-template="cover" aria-pressed="false">
                 <span class="template-preview cover-mini" aria-hidden="true"><b></b></span>
-                <span class="template-copy"><strong>Portada</strong><small>Solo marco + logo</small></span>
+                <span class="template-copy"><strong>Portada</strong><small>Logo + escudo</small></span>
               </button>
             </div>
           </section>
@@ -2317,17 +2292,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               <span>06</span>
             </div>
 
-            <div class="cover-style-row" id="coverStyleRow" role="group" aria-label="Estilo del marco">
+            <div class="cover-style-row" id="coverStyleRow" role="group" aria-label="Estilo de portada">
               <button type="button" class="cover-style-btn is-active" data-cover-frame="ivory" aria-pressed="true">
                 <i class="cover-chip ivory" aria-hidden="true"></i>
-                <span><b>Marfil</b><small>Marco liso</small></span>
+                <span><b>Marfil</b><small>Solo tu logo</small></span>
               </button>
               <button type="button" class="cover-style-btn" data-cover-frame="champions" aria-pressed="false">
                 <i class="cover-chip prism" aria-hidden="true"></i>
-                <span><b>Champions</b><small>Marco prisma</small></span>
+                <span><b>Champions</b><small>Logo + escudo</small></span>
               </button>
             </div>
-            <p class="hint">Solo el marco doble y tu logo, sin texto. Fondo transparente.</p>
+            <p class="hint">Sin marco ni texto: tu logo en marfil, o tu logo y el escudo Champions con relieve 3D. Fondo transparente.</p>
           </section>
 
           <section class="panel-section last" id="finishSection">
@@ -3012,11 +2987,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   /* marco Champions: los colores de la paleta mezclados en un prisma (no se eligen de uno en uno) */
   const COVER_IVORY = "#f1e4bd";
   const COVER_PRISM = [
-    [0.0, "#030a3b"], [0.11, "#00006b"], [0.23, "#0066ff"], [0.32, "#00e5ff"],
-    [0.41, "#00e676"], [0.49, "#ffd600"], [0.57, "#ff6d00"], [0.65, "#ff1744"],
-    [0.73, "#e6007e"], [0.82, "#6a00f4"], [0.91, "#00006b"], [1.0, "#030a3b"],
+    [0.0, "#020826"], [0.14, "#03124a"], [0.3, "#0a2bb8"], [0.45, "#0f56ff"],
+    [0.58, "#1fa2ff"], [0.68, "#35e6ff"], [0.76, "#7c86ff"], [0.83, "#c15cff"],
+    [0.89, "#ff59b0"], [0.94, "#ffb13d"], [0.98, "#ffe680"], [1.0, "#041a5e"],
   ];
-  const COVER_PRISM_ANGLE = 135; // grados, como el prisma de la imagen
+  const COVER_PRISM_ANGLE = 135;
+  /* Portada sin marco: logo arriba a la derecha y escudo Champions abajo a la izquierda, pegados al borde */
+  const COVER_EDGE = 56;
+  const COVER_SIZE = 127;
   /* el escudo UEFA es vector: un solo trazo que se tiñe con el mismo prisma del marco */
 
   function prismStops() {
@@ -3159,10 +3137,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       if (state.mode !== "cover" || state.coverFrame !== "champions" || !coverMarkTint) return clear();
       if (!coverMarkImg.naturalWidth) return;
       const u = STAGE_W / 1080;
-      const w = 127 * u;
+      const w = COVER_SIZE * u;
       const h = (w * coverMarkImg.naturalHeight) / coverMarkImg.naturalWidth;
-      const x = STAGE_W - (116 + 127) * u;
-      const y = STAGE_H - 108 * u - h;
+      const x = COVER_EDGE * u;
+      const y = STAGE_H - COVER_EDGE * u - h;
       const old = board.querySelector(".cover-mark-canvas");
       const sig = `${w.toFixed(1)}x${h.toFixed(1)}@${x.toFixed(1)},${y.toFixed(1)}|${state.effect3d}|${RS}`;
       if (sig === coverMarkSig && old) return;
@@ -3274,10 +3252,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   /* ───────────── Portada: solo el marco (marfil liso o prisma Champions) ───────────── */
 
-  function coverBg() {
-    return state.coverFrame === "champions" ? coverPrismCss() : COVER_IVORY;
-  }
-
   /* en la versión Champions, tu marca y el escudo UEFA llevan el prisma del marco */
   function applyCoverBrand() {
     const champ = state.mode === "cover" && state.coverFrame === "champions";
@@ -3290,7 +3264,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   }
 
   function renderCover() {
-    els.stage.style.setProperty("--cover-bg", coverBg());
     applyCoverBrand();
     paintCoverMark();
   }
@@ -4155,17 +4128,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   /* caja del logo en unidades de diseño: no depende de que el CSS ya se haya recalculado */
   const LOGO_BOX = { w: 144, x: 70, y: 54 };
-  const COVER_LOGO_BOX = { w: 127, x: 116, y: 108 };
 
   function paintLogoRaw() {
     const img = els.stageLogo;
     if (!img.naturalWidth) return;
     const u = STAGE_W / 1080, v = STAGE_H / 1920;
     const cover = state.mode === "cover";
-    const w = (cover ? COVER_LOGO_BOX.w : LOGO_BOX.w) * u;
+    const w = (cover ? COVER_SIZE : LOGO_BOX.w) * u;
     const h = (w * img.naturalHeight) / img.naturalWidth;
-    const x = (cover ? COVER_LOGO_BOX.x : LOGO_BOX.x) * u;
-    const y = cover ? COVER_LOGO_BOX.y * u : LOGO_BOX.y * v;
+    const x = cover ? STAGE_W - COVER_EDGE * u - w : LOGO_BOX.x * u;
+    const y = cover ? COVER_EDGE * u : LOGO_BOX.y * v;
     const c = renderLogo(w, h, state.effect3d);
     c.className = "logo-canvas";
     c.style.left = x - CREST_PAD + "px";
@@ -5111,38 +5083,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   /* ───────────── Portada: marco doble (liso o prisma) ───────────── */
 
-  function coverPaint(ctx, b) {
-    if (state.coverFrame !== "champions") return COVER_IVORY;
-    const a = (COVER_PRISM_ANGLE * Math.PI) / 180;
-    const dx = Math.sin(a), dy = -Math.cos(a);
-    const len = Math.abs(dx) * b.w + Math.abs(dy) * b.h;
-    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const g = ctx.createLinearGradient(
-      cx - (dx * len) / 2, cy - (dy * len) / 2,
-      cx + (dx * len) / 2, cy + (dy * len) / 2
-    );
-    COVER_PRISM.forEach(([p, c]) => g.addColorStop(p, c));
-    return g;
-  }
-
-  function strokeCoverFrame(ctx, el) {
-    if (!el) return;
-    const st = getComputedStyle(el);
-    const t = parseFloat(st.paddingTop) || 1;
-    const b = rectInStage(el);
-    if (!b.w || !b.h) return;
-    ctx.save();
-    ctx.globalAlpha = parseFloat(st.opacity) || 1;
-    ctx.strokeStyle = coverPaint(ctx, b);
-    ctx.lineWidth = t;
-    ctx.strokeRect(b.x + t / 2, b.y + t / 2, Math.max(1, b.w - t), Math.max(1, b.h - t));
-    ctx.restore();
-  }
-
   function drawCoverBoard(ctx) {
-    strokeCoverFrame(ctx, $(".cover-frame", els.boardCover));
-    strokeCoverFrame(ctx, $(".cover-frame-in", els.boardCover));
-
     const mark = els.coverMark;
     if (state.coverFrame !== "champions" || !mark || !mark.naturalWidth) return;
     const b = rectInStage(mark);
@@ -5211,7 +5152,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       else if (state.mode === "cover") drawCoverBoard(ctx);
       else drawScoreBoard(ctx);
 
-      // brand logo (también en la Portada: va arriba a la izquierda como en el resto)
+      // brand logo (también en la Portada: en la Portada va arriba a la derecha, pegado al borde)
       {
         const logoBox = rectInStage(els.stageLogo);
         ctx.imageSmoothingQuality = "high";
