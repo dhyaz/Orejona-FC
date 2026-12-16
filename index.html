@@ -1700,8 +1700,8 @@ input.range:focus-visible { outline: 2px solid rgba(241, 228, 189, 0.6); outline
 
 /* el logo de la marca respira dentro del marco (arriba a la izquierda, algo más pequeño) */
 body[data-mode="cover"] .stage-logo {
-  left: auto;
-  right: calc(56px * var(--u, 1));
+  left: calc(56px * var(--u, 1));
+  right: auto;
   top: calc(56px * var(--u, 1));
   width: calc(127px * var(--u, 1));
 }
@@ -1709,20 +1709,31 @@ body[data-mode="cover"] .stage-logo {
 /* escudo Champions (asset del proyecto, con relieve 3D): esquina inferior derecha, espejo de tu logo (116 lado / 108 abajo) */
 .cover-mark {
   position: absolute;
-  left: calc(56px * var(--u, 1));
+  left: auto;
+  right: calc(56px * var(--u, 1));
   bottom: calc(56px * var(--u, 1));
   width: calc(127px * var(--u, 1));
   height: auto;
   opacity: 0.96;
   visibility: hidden;
 }
+/* esferas 3D del proyecto en las otras dos esquinas (solo versión Champions) */
+.cover-ball {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+.cover-ball-tr { top: 0; right: 0; width: calc(600px * var(--u, 1)); }
+.cover-ball-bl { bottom: 0; left: 0; width: calc(510px * var(--u, 1)); }
 .cover-mark-canvas {
   position: absolute;
   z-index: 3;
   pointer-events: none;
 }
 /* la versión marfil es solo tu logo */
-body[data-cover="ivory"] .cover-mark { display: none; }
+body[data-cover="ivory"] .cover-mark,
+body[data-cover="ivory"] .cover-ball { display: none; }
 
 /* selector del marco (solo en el panel de Portada) */
 .cover-style-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
@@ -2114,6 +2125,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               </div>
               <!-- ───────── Portada: solo marco + logo ───────── -->
               <div class="board board-cover" id="boardCover" hidden>
+                <img class="cover-ball cover-ball-tr" id="coverBallTR" alt="" aria-hidden="true" />
+                <img class="cover-ball cover-ball-bl" id="coverBallBL" alt="" aria-hidden="true" />
                 <img class="cover-mark" id="coverMark" alt="UEFA Champions League" />
               </div>
             </div>
@@ -2302,7 +2315,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
                 <span><b>Champions</b><small>Logo + escudo</small></span>
               </button>
             </div>
-            <p class="hint">Sin marco ni texto: tu logo en marfil, o tu logo y el escudo Champions con relieve 3D. Fondo transparente.</p>
+            <p class="hint">Sin marco ni texto: tu logo arriba a la izquierda. En Champions se suman el escudo 3D abajo a la derecha y las esferas en las otras dos esquinas. Fondo transparente.</p>
           </section>
 
           <section class="panel-section last" id="finishSection">
@@ -2341,6 +2354,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   <script src="data-teams-1.js?v=20261129"></script>
   <script src="data-teams-2.js?v=20261129"></script>
   <script src="img-link.js?v=20261202"></script>
+<script src="data-cover.js?v=20261216"></script>
   <script>
 (() => {
   "use strict";
@@ -2416,6 +2430,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     boardHead: $("#boardHead"),
     boardCover: $("#boardCover"),
     coverMark: $("#coverMark"),
+    coverBallTR: $("#coverBallTR"),
+    coverBallBL: $("#coverBallBL"),
     coverStyleRow: $("#coverStyleRow"),
     headMic: $("#headMic"),
     headWaves: $("#headWaves"),
@@ -2992,7 +3008,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     [0.89, "#ff59b0"], [0.94, "#ffb13d"], [0.98, "#ffe680"], [1.0, "#041a5e"],
   ];
   const COVER_PRISM_ANGLE = 135;
-  /* Portada sin marco: logo arriba a la derecha y escudo Champions abajo a la izquierda, pegados al borde */
+  /* Portada sin marco: logo arriba a la izquierda y escudo Champions abajo a la derecha, pegados al borde */
   const COVER_EDGE = 56;
   const COVER_SIZE = 127;
   /* el escudo UEFA es vector: un solo trazo que se tiñe con el mismo prisma del marco */
@@ -3139,7 +3155,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       const u = STAGE_W / 1080;
       const w = COVER_SIZE * u;
       const h = (w * coverMarkImg.naturalHeight) / coverMarkImg.naturalWidth;
-      const x = COVER_EDGE * u;
+      const x = STAGE_W - COVER_EDGE * u - w;
       const y = STAGE_H - COVER_EDGE * u - h;
       const old = board.querySelector(".cover-mark-canvas");
       const sig = `${w.toFixed(1)}x${h.toFixed(1)}@${x.toFixed(1)},${y.toFixed(1)}|${state.effect3d}|${RS}`;
@@ -4136,7 +4152,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     const cover = state.mode === "cover";
     const w = (cover ? COVER_SIZE : LOGO_BOX.w) * u;
     const h = (w * img.naturalHeight) / img.naturalWidth;
-    const x = cover ? STAGE_W - COVER_EDGE * u - w : LOGO_BOX.x * u;
+    const x = cover ? COVER_EDGE * u : LOGO_BOX.x * u;
     const y = cover ? COVER_EDGE * u : LOGO_BOX.y * v;
     const c = renderLogo(w, h, state.effect3d);
     c.className = "logo-canvas";
@@ -5084,6 +5100,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   /* ───────────── Portada: marco doble (liso o prisma) ───────────── */
 
   function drawCoverBoard(ctx) {
+    if (state.coverFrame === "champions") {
+      [els.coverBallTR, els.coverBallBL].forEach((img) => {
+        if (!img || !img.naturalWidth) return;
+        const ib = rectInStage(img);
+        if (!ib.w || !ib.h) return;
+        ctx.save();
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, ib.x, ib.y, ib.w, ib.h);
+        ctx.restore();
+      });
+    }
     const mark = els.coverMark;
     if (state.coverFrame !== "champions" || !mark || !mark.naturalWidth) return;
     const b = rectInStage(mark);
@@ -5122,6 +5149,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         els.compMark,
         els.scoreCompMark,
         els.coverMark,
+        els.coverBallTR,
+        els.coverBallBL,
         coverMarkImg,
       ]);
       await ensureCoverMarkTint();
@@ -5152,7 +5181,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       else if (state.mode === "cover") drawCoverBoard(ctx);
       else drawScoreBoard(ctx);
 
-      // brand logo (también en la Portada: en la Portada va arriba a la derecha, pegado al borde)
+      // brand logo (también en la Portada: en la Portada va arriba a la izquierda, pegado al borde)
       {
         const logoBox = rectInStage(els.stageLogo);
         ctx.imageSmoothingQuality = "high";
@@ -5389,6 +5418,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     logoFace.src = DATA.logoFace;
     const markComp = compsById.get("champions");
     if (els.coverMark && markComp) els.coverMark.src = markComp.src;
+    if (window.OREGONA_COVER) {
+      if (els.coverBallTR) els.coverBallTR.src = window.OREGONA_COVER.topRight || "";
+      if (els.coverBallBL) els.coverBallBL.src = window.OREGONA_COVER.bottomLeft || "";
+    }
     ensureCoverMarkTint();
     logoReady().then(paintLogo);
     els.headWaves.innerHTML = wavesSvg();
