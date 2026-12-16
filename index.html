@@ -1729,11 +1729,11 @@ body[data-mode="cover"] .stage-logo {
   width: calc(127px * var(--u, 1));
 }
 
-/* escudo Champions (asset del proyecto, con relieve 3D): abajo a la derecha, mismo tamaño */
+/* escudo Champions (asset del proyecto, con relieve 3D): esquina inferior derecha, espejo de tu logo (116 lado / 108 abajo) */
 .cover-mark {
   position: absolute;
-  right: calc(140px * var(--u, 1));
-  bottom: calc(140px * var(--u, 1));
+  right: calc(116px * var(--u, 1));
+  bottom: calc(108px * var(--u, 1));
   width: calc(127px * var(--u, 1));
   height: auto;
   opacity: 0.96;
@@ -3161,8 +3161,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       const u = STAGE_W / 1080;
       const w = 127 * u;
       const h = (w * coverMarkImg.naturalHeight) / coverMarkImg.naturalWidth;
-      const x = STAGE_W - (140 + 127) * u;
-      const y = STAGE_H - 140 * u - h;
+      const x = STAGE_W - (116 + 127) * u;
+      const y = STAGE_H - 108 * u - h;
       const old = board.querySelector(".cover-mark-canvas");
       const sig = `${w.toFixed(1)}x${h.toFixed(1)}@${x.toFixed(1)},${y.toFixed(1)}|${state.effect3d}|${RS}`;
       if (sig === coverMarkSig && old) return;
