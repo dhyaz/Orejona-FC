@@ -1450,6 +1450,7 @@ a.btn { text-decoration: none; color: inherit; }
   width: calc(620px * var(--u, 1));
   border-radius: calc(40px * var(--u, 1));
   height: calc(210px * var(--u, 1)); /* la altura real se ajusta sola al texto (ver fitHeadline) */
+  transition: none !important; /* la altura debe aplicarse al instante (canvas y export leen el layout) */
   box-shadow: 0 44px 96px rgba(0, 0, 0, 0.60), 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 34px rgba(241, 228, 189, 0.10);
 }
 .board-head .board-glass { border-radius: calc(34px * var(--u, 1)); }
@@ -1575,7 +1576,8 @@ a.btn { text-decoration: none; color: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--script);
+  font-family: var(--ui);
+  font-weight: 600;
   font-size: 58px;
   line-height: 1.2;
   text-align: center;
@@ -1597,7 +1599,43 @@ a.btn { text-decoration: none; color: inherit; }
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .head-input:focus { border-color: rgba(241, 228, 189, 0.5); background: #100f0c; }
-/* control de tamaño de letra (solo Titulares) */
+/* control de tamaño de letra (solo Titulares): campo numérico estilo Word + botón Acomodar */
+.head-size-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 10px; }
+.head-size-row .status-field { margin-bottom: 0; }
+.status-field input.size-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  width: 100%;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.status-field input.size-input::-webkit-outer-spin-button,
+.status-field input.size-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fit-btn {
+  height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(241, 228, 189, 0.06);
+  color: var(--ivory);
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.fit-btn:hover { background: rgba(241, 228, 189, 0.13); border-color: rgba(241, 228, 189, 0.55); }
+.fit-btn:active { transform: translateY(1px); }
+.fit-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .size-val { color: var(--ivory); font-weight: 600; }
 input.range {
   -webkit-appearance: none; appearance: none;
@@ -1723,9 +1761,15 @@ body[data-mode="cover"] .stage-logo {
   height: auto;
   pointer-events: none;
   user-select: none;
+  visibility: hidden;
 }
 .cover-ball-tr { top: 0; right: 0; width: calc(600px * var(--u, 1)); }
 .cover-ball-bl { bottom: 0; left: 0; width: calc(510px * var(--u, 1)); }
+.cover-ball-canvas {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
 .cover-mark-canvas {
   position: absolute;
   z-index: 3;
@@ -1733,7 +1777,8 @@ body[data-mode="cover"] .stage-logo {
 }
 /* la versión marfil es solo tu logo */
 body[data-cover="ivory"] .cover-mark,
-body[data-cover="ivory"] .cover-ball { display: none; }
+body[data-cover="ivory"] .cover-ball,
+body[data-cover="ivory"] .cover-ball-canvas { display: none; }
 
 /* selector del marco (solo en el panel de Portada) */
 .cover-style-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
@@ -2244,9 +2289,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
             <label class="status-field" for="headInput">Texto de la plantilla
               <textarea id="headInput" class="head-input" rows="3" spellcheck="false" placeholder="Escribe los titulares…&#10;Una línea por titular"></textarea>
             </label>
-            <label class="status-field" for="headSize"><span>Tamaño del texto · <b class="size-val" id="headSizeVal">46</b></span>
-              <input type="range" id="headSize" class="range" min="26" max="80" step="1" value="46" />
-            </label>
+            <div class="head-size-row">
+              <label class="status-field" for="headSize"><span>Tamaño del texto</span>
+                <input type="number" id="headSize" class="size-input" min="10" max="160" step="1" value="46" inputmode="numeric" autocomplete="off" />
+              </label>
+              <button type="button" class="fit-btn" id="headFit" title="Acomodar el texto al recuadro (como en Word)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 19h16"/><path d="M7 9h10M8 12h8M9 15h6"/></svg>
+                Acomodar
+              </button>
+            </div>
             <div class="color-field">
               <span class="color-title">Color del texto <b id="headColorVal">#D8E5EE</b></span>
               <div class="color-row" id="headColorRow" role="group" aria-label="Color del texto de titulares">
@@ -2264,7 +2315,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
               </div>
               <p class="color-hint">Solo cambia el texto de Titulares; el marcador mantiene el marfil.</p>
             </div>
-            <p class="hint">Texto plano (sin relieve 3D) con la tipografía de <b>VS.</b>. El recuadro se ajusta solo al texto.</p>
+            <p class="hint">Letra recta seminegrita con sombra. Escribe el tamaño o pulsa <b>Acomodar</b>: el texto se reparte y se ajusta solo dentro del recuadro.</p>
           </section>
 
           <section class="panel-section" id="scoreSection">
@@ -2439,7 +2490,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     headText: $("#headText"),
     headInput: $("#headInput"),
     headSize: $("#headSize"),
-    headSizeVal: $("#headSizeVal"),
+    headFit: $("#headFit"),
     headColor: $("#headColor"),
     headColorRow: $("#headColorRow"),
     headColorVal: $("#headColorVal"),
@@ -2944,6 +2995,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         paintLogo();
+        paintCoverBalls();
         paintCoverMark();
       })
     );
@@ -3138,6 +3190,64 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     );
   }
 
+  /* las dos esferas de las esquinas llevan el mismo relieve 3D que los escudos */
+  function renderCoverBall(img, w, h, with3d, scale, bottomAlign) {
+    if (!img || !img.naturalWidth) return makeCanvas(2, 2);
+    const minSide = Math.min(w, h);
+    const depth = Math.max(8, Math.round(minSide * 0.04));
+    const fit = fitContain(img.naturalWidth, img.naturalHeight, {
+      x: 0,
+      y: bottomAlign ? -depth : 0,
+      w,
+      h,
+    });
+    return render3d(
+      (f, fw, fh) => f.drawImage(img, 0, 0, fw, fh),
+      fit, w, h, with3d,
+      { minDepth: depth, depthK: 0, scale, shade: 0.3, rim: 0.85, bevel: 0.9 }
+    );
+  }
+
+  const coverBallSig = { tr: "", bl: "" };
+  function clearCoverBalls() {
+    const board = els.boardCover;
+    if (!board) return;
+    board.querySelectorAll(".cover-ball-canvas").forEach((c) => c.remove());
+    coverBallSig.tr = "";
+    coverBallSig.bl = "";
+  }
+  function paintCoverBallsRaw() {
+    const board = els.boardCover;
+    if (!board) return;
+    if (state.mode !== "cover" || state.coverFrame !== "champions") return clearCoverBalls();
+    const u = STAGE_W / 1080;
+    const items = [
+      { key: "tr", img: els.coverBallTR, x: STAGE_W - 600 * u, y: 0, w: 600 * u, bottom: false },
+      { key: "bl", img: els.coverBallBL, x: 0, y: STAGE_H - 510 * u, w: 510 * u, bottom: true },
+    ];
+    items.forEach(({ key, img, x, y, w, bottom }) => {
+      if (!img) return;
+      waitForImages([img]).then(() => {
+        if (state.mode !== "cover" || state.coverFrame !== "champions" || !img.naturalWidth) return clearCoverBalls();
+        const h = (w * img.naturalHeight) / img.naturalWidth;
+        const old = board.querySelector(`.cover-ball-canvas[data-ball="${key}"]`);
+        const sig = `${w.toFixed(1)}x${h.toFixed(1)}@${x.toFixed(1)},${y.toFixed(1)}|${state.effect3d}|${RS}`;
+        if (sig === coverBallSig[key] && old) return;
+        coverBallSig[key] = sig;
+        const c = renderCoverBall(img, w, h, state.effect3d, undefined, bottom);
+        c.className = "cover-ball-canvas";
+        c.dataset.ball = key;
+        c.setAttribute("aria-hidden", "true");
+        c.style.left = x - CREST_PAD + "px";
+        c.style.top = y - CREST_PAD + "px";
+        c.style.width = w + CREST_PAD * 2 + "px";
+        c.style.height = h + CREST_PAD * 2 + "px";
+        if (old) old.replaceWith(c);
+        else img.after(c);
+      });
+    });
+  }
+
   let coverMarkSig = "";
   function paintCoverMarkRaw() {
     const img = els.coverMark;
@@ -3173,22 +3283,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     });
   }
 
-  /* Texto de Titulares: respeta los saltos de línea, pasa a la siguiente fila por palabras
-     cuando no cabe y parte las palabras larguísimas. Cada fila se dibuja centrada. */
+  /* Texto de Titulares: letra recta (Manrope seminegrita) con sombra. Respeta los saltos de
+     línea, reparte por palabras y parte palabras larguísimas. Todas las filas miden lo mismo. */
   const headMeasure = document.createElement("canvas").getContext("2d");
-  const headLayout = { fs: 0, lines: [], key: "" };
+  const headLayout = { fs: 0, lh: 0, lines: [], key: "", boxH: 0, textW: 0, textH: 0, shrunk: false };
+  const HEAD_FONT = '"Manrope", "Segoe UI", sans-serif';
+  const HEAD_WEIGHT = 600;
+  const HEAD_LH = 1.16; // interlineado uniforme (sin filas de distinto tamaño)
+  const HEAD_SIZE_MIN = 10, HEAD_SIZE_MAX = 160; // tamaño que se escribe en el campo (diseño 1080)
+  const HEAD_FIT_MIN = 12, HEAD_FIT_MAX = 64; // límites del botón Acomodar (diseño 1080)
+  const headFont = (fs) => `${HEAD_WEIGHT} ${fs}px ${HEAD_FONT}`;
+  const headFontReady = () => !document.fonts || document.fonts.check(`${HEAD_WEIGHT} 20px "Manrope"`);
 
-  function wrapHead(text, maxW) {
+  function wrapHead(text, maxW, font) {
+    headMeasure.font = font;
     const out = [];
-    for (const para of text.split("\n")) {
+    for (const para of String(text || "").replace(/\r/g, "").split("\n")) {
       const words = para.split(/\s+/).filter(Boolean);
       if (!words.length) { out.push(""); continue; }
       let cur = "";
+      const flush = () => { if (cur) { out.push(cur); cur = ""; } };
       for (let w of words) {
         while (headMeasure.measureText(w).width > maxW && w.length > 1) {
           let n = w.length - 1;
           while (n > 1 && headMeasure.measureText(w.slice(0, n)).width > maxW) n--;
-          if (cur) { out.push(cur); cur = ""; }
+          flush();
           out.push(w.slice(0, n));
           w = w.slice(n);
         }
@@ -3196,46 +3315,83 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         if (cur && headMeasure.measureText(t).width > maxW) { out.push(cur); cur = w; }
         else cur = t;
       }
-      if (cur) out.push(cur);
+      flush();
     }
     while (out.length > 1 && !out[out.length - 1].trim()) out.pop();
-    return out;
+    while (out.length > 1 && !out[0].trim()) out.shift();
+    return out.length ? out : [""];
   }
 
-  /* alto del texto: la primera fila (titular principal) va un 18% más grande si hay más de una */
-  const headH = (fs, n) => fs * 1.2 * (n + (n > 1 ? 0.18 : 0));
+  function headMetrics(fs, text, maxW) {
+    const font = headFont(fs);
+    const lines = wrapHead(text, maxW, font);
+    const lh = fs * HEAD_LH;
+    return { lines, lh, h: lines.length * lh };
+  }
+
+  function headGeometry() {
+    const u = STAGE_W / 1080;
+    const el = els.headText;
+    const live = Boolean(el && !els.boardHead.hidden && el.clientWidth > 0);
+    const availW = live ? el.clientWidth - 14 * u : (620 - 68) * u - 14 * u;
+    const overhead = live ? Math.max(0, els.boardHead.offsetHeight - el.clientHeight) : 96 * u;
+    const maxTextH = Math.max(24 * u, HEAD_HMAX * u - overhead - 12 * u);
+    return { u, availW: Math.max(24 * u, availW), overhead, maxTextH };
+  }
 
   function fitHeadline() {
     const el = els.headText;
     if (!el || els.boardHead.hidden) return;
-    const u = STAGE_W / 1080;
-    const availW = el.clientWidth - 16 * u;
-    if (availW <= 0) return;
-    const overhead = els.boardHead.offsetHeight - el.clientHeight; // marco + márgenes, no cambia con la altura
-    const key = state.headline + "|" + state.headSize + "|" + availW + "|" + overhead + "|" + u + "|" + document.fonts.check('400 20px "Kaushan Script"');
+    const { u, availW, overhead, maxTextH } = headGeometry();
+    const key = [state.headline, state.headSize, availW.toFixed(1), overhead.toFixed(1), u.toFixed(4), headFontReady(), HEAD_FONT, HEAD_WEIGHT].join("|");
     if (key === headLayout.key) return; // mismo texto y tamaño: no se recalcula
-    const maxTextH = HEAD_HMAX * u - overhead - 12 * u;
-    const fitsAt = (fs) => {
-      headMeasure.font = `400 ${fs}px "Kaushan Script", cursive`;
-      const l = wrapHead(state.headline, availW);
-      return { l, ok: headH(fs, l.length) <= maxTextH };
-    };
-    let hi = Math.round(state.headSize * u), lo = Math.max(4, Math.round(6 * u));
-    let fs = hi, res = fitsAt(hi);
-    if (!res.ok) {
-      fs = lo; res = fitsAt(lo);
-      while (hi - lo > 1) { // búsqueda binaria del tamaño más grande que cabe
-        const mid = (hi + lo) >> 1, r = fitsAt(mid);
-        if (r.ok) { lo = mid; fs = mid; res = r; } else hi = mid;
+    const baseFs = Math.min(HEAD_SIZE_MAX, Math.max(HEAD_SIZE_MIN, Number(state.headSize) || 46)) * u;
+    const fits = (fs) => headMetrics(fs, state.headline, availW);
+    let m = fits(baseFs), fs = baseFs;
+    if (m.h > maxTextH) {
+      let hi = baseFs, lo = Math.max(4, 4 * u);
+      fs = lo; m = fits(lo);
+      while (hi - lo > 0.25) {
+        const mid = (hi + lo) / 2, r = fits(mid);
+        if (r.h <= maxTextH) { lo = mid; fs = mid; m = r; } else hi = mid;
       }
     }
     headLayout.key = key;
     headLayout.fs = fs;
-    headLayout.lines = res.l;
+    headLayout.lh = m.lh;
+    headLayout.lines = m.lines;
+    headLayout.shrunk = fs < baseFs - 0.5;
     el.style.fontSize = fs + "px";
-    // sin espacio muerto: el recuadro se ajusta al texto (crece hacia arriba, está anclado abajo)
-    const textH = headH(fs, res.l.length) + 12 * u;
-    els.boardHead.style.height = Math.round(Math.max(HEAD_HMIN * u, textH + overhead)) + "px";
+    // el recuadro abraza al texto: crece hacia arriba entre HEAD_HMIN y HEAD_HMAX
+    const boxH = Math.min(HEAD_HMAX * u, Math.max(HEAD_HMIN * u, overhead + m.h + 12 * u));
+    headLayout.boxH = Math.round(boxH);
+    headLayout.textW = el.clientWidth;
+    headLayout.textH = Math.max(1, Math.round(boxH - overhead));
+    els.boardHead.style.height = headLayout.boxH + "px";
+  }
+
+  /* Botón Acomodar (estilo Word): busca el tamaño más grande que deja todo el texto
+     dentro del recuadro (ancho y alto máximos) y lo escribe en el campo de tamaño. */
+  function fitHeadToBox() {
+    if (!state.headline.trim()) {
+      toast("Escribe primero los titulares", 1800);
+      if (els.headInput) els.headInput.focus();
+      return;
+    }
+    const { u, availW, maxTextH } = headGeometry();
+    const fits = (design) => headMetrics(design * u, state.headline, availW).h <= maxTextH + 0.01;
+    let lo = HEAD_FIT_MIN, hi = HEAD_FIT_MAX, best = HEAD_FIT_MIN;
+    if (fits(HEAD_FIT_MIN)) {
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (fits(mid)) { best = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+    }
+    state.headSize = best;
+    if (els.headSize) els.headSize.value = best;
+    headLayout.key = ""; // fuerza el recálculo
+    paintText(els.headText);
+    toast(`Texto acomodado — tamaño ${best}`, 1800);
   }
 
   function renderHead() {
@@ -3281,6 +3437,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   function renderCover() {
     applyCoverBrand();
+    paintCoverBalls();
     paintCoverMark();
   }
 
@@ -4207,10 +4364,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     drawFace(f, fw, fh);
 
     if (!with3d) {
+      const sh = opt.shadow || {};
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.55)";
-      ctx.shadowBlur = 12 * s;
-      ctx.shadowOffsetY = 8 * s;
+      ctx.shadowColor = sh.color ?? "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = (sh.blur ?? 12) * s;
+      ctx.shadowOffsetY = (sh.offsetY ?? 8) * s;
       ctx.drawImage(face, ox, oy);
       ctx.restore();
       return out;
@@ -4331,41 +4489,41 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     );
   }
 
-  /** Titulares: filas centradas con la tipografía de VS. y su mismo relieve 3D (la primera fila, más grande). */
+  /** Titulares: filas centradas con letra recta seminegrita y sombra (sin relieve 3D), todas del mismo tamaño. */
   function renderHeadline(el, boxW, boxH, with3d) {
-    const size = headLayout.fs || 60;
+    const fs = headLayout.fs || 60;
     const lines = headLayout.lines.length ? headLayout.lines : [""];
-    const n = lines.length;
-    const sizes = lines.map((_, i) => (i === 0 && n > 1 ? size * 1.18 : size));
-    const maxW = boxW - 16 * (STAGE_W / 1080);
-    const m = Math.round(size * 1.18 * 0.22);
+    const lh = headLayout.lh || fs * HEAD_LH;
+    const u = STAGE_W / 1080;
+    const maxW = boxW - 8 * u;
+    const m = Math.min(CREST_PAD - 2, Math.max(12, Math.round(fs * 0.4)));
     const fit = { x: -m, y: -m, w: boxW + m * 2, h: boxH + m * 2 };
+    const blur = Math.min(Math.max(4, fs * 0.24), m - fs * 0.1 - 3);
     return render3d(
       (f, fw, fh) => {
         f.scale(fw / fit.w, fh / fit.h);
         f.fillStyle = state.headColor || HEAD_COLOR;
         f.textAlign = "center";
         f.textBaseline = "middle";
-        const hs = sizes.map((z) => z * 1.2);
-        let y = fit.h / 2 - hs.reduce((q, z) => q + z, 0) / 2;
+        const blockH = lh * lines.length;
+        const top = fit.h / 2 - blockH / 2;
         lines.forEach((ln, i) => {
-          let z = sizes[i];
-          f.font = `400 ${z}px "Kaushan Script", cursive`;
-          const w = f.measureText(ln).width;
-          if (w > maxW) { z *= maxW / w; f.font = `400 ${z}px "Kaushan Script", cursive`; }
-          f.fillText(ln, fit.w / 2, y + hs[i] / 2);
-          y += hs[i];
+          f.font = headFont(fs);
+          const w = ln ? f.measureText(ln).width : 0;
+          if (w > maxW) f.font = headFont(Math.max(6, fs * maxW / w));
+          if (ln) f.fillText(ln, fit.w / 2, top + lh * i + lh / 2);
         });
       },
-      fit, boxW, boxH, false, // Titulares: texto plano, sin relieve 3D
-      {}
+      fit, boxW, boxH, false, // Titulares: texto plano con sombra, sin relieve 3D
+      { shadow: { color: "rgba(0,0,0,0.72)", blur: Math.max(2, blur), offsetY: Math.max(1, fs * 0.12) } }
     );
   }
 
   function paintTextRaw(el) {
     if (!el) return;
     let sig = "";
-    if (el === els.headText) {
+    const isHead = el === els.headText;
+    if (isHead) {
       if (!state.headline.trim()) {
         const prev = el.querySelector(".text-canvas");
         if (prev) prev.remove();
@@ -4377,7 +4535,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       fitHeadline();
       sig = headLayout.key + "|" + headLayout.fs + "|" + state.effect3d + "|" + RS + "|" + state.headColor;
     }
-    const w = el.offsetWidth, h = el.offsetHeight;
+    // Titulares: usa la medida calculada (no depende de que la altura animada del recuadro ya se vea)
+    const w = isHead ? (headLayout.textW || el.offsetWidth) : el.offsetWidth;
+    const h = isHead ? (headLayout.textH || el.offsetHeight) : el.offsetHeight;
     if (!w || !h) return; // plantilla oculta → se pinta al mostrarla
     if (sig) {
       sig += "|" + w + "x" + h;
@@ -4401,7 +4561,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     };
     go();
     if (document.fonts && document.fonts.load) {
-      Promise.all([document.fonts.load('400 58px "Kaushan Script"'), document.fonts.load('400 92px "Kaushan Script"')])
+      Promise.all([
+        document.fonts.load('400 58px "Kaushan Script"'),
+        document.fonts.load('400 92px "Kaushan Script"'),
+        document.fonts.load('600 46px "Manrope"'),
+        document.fonts.load('600 92px "Manrope"'),
+      ])
         .then(go)
         .catch(() => {});
     }
@@ -4429,6 +4594,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   };
   const withRS = (fn) => { const o = RS; RS = previewScale(); try { return fn(); } finally { RS = o; } };
   function paintLogo() { return withRS(paintLogoRaw); }
+  function paintCoverBalls() { return withRS(paintCoverBallsRaw); }
   function paintCoverMark() { return withRS(paintCoverMarkRaw); }
   function paintCrest(img) { return withRS(() => paintCrestRaw(img)); }
   function paintText(el) { return withRS(() => paintTextRaw(el)); }
@@ -4443,6 +4609,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   function paintAllCrests() {
     logoReady().then(paintLogo);
+    paintCoverBalls();
     paintCoverMark();
     [els.crestA, els.crestB, els.scoreCrestA, els.scoreCrestB, els.compMark, els.scoreCompMark].forEach((img) =>
       waitForImages([img]).then(() => paintCrest(img))
@@ -4928,6 +5095,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   function drawHeadBoard(ctx) {
     const u = STAGE_W / 1080;
+    fitHeadline(); // el PNG usa exactamente la misma medida que la vista previa
     drawGlass(ctx, els.boardHead, 26 * u);
     drawText3d(ctx, els.headText);
 
@@ -5105,9 +5273,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         if (!img || !img.naturalWidth) return;
         const ib = rectInStage(img);
         if (!ib.w || !ib.h) return;
+        const c = renderCoverBall(img, ib.w, ib.h, state.effect3d, 2, img === els.coverBallBL);
         ctx.save();
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, ib.x, ib.y, ib.w, ib.h);
+        ctx.drawImage(c, ib.x - CREST_PAD, ib.y - CREST_PAD, ib.w + CREST_PAD * 2, ib.h + CREST_PAD * 2);
         ctx.restore();
       });
     }
@@ -5138,6 +5307,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
         document.fonts.load("600 16px Cinzel"),
         document.fonts.load("700 12px Manrope"),
         document.fonts.load("400 16px Manrope"),
+        document.fonts.load('600 46px "Manrope"'),
+        document.fonts.load('600 92px "Manrope"'),
       ]);
       await logoReady();
       await waitForImages([
@@ -5278,12 +5449,33 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       headTimer = setTimeout(() => paintText(els.headText), 110);
     });
     els.headText.addEventListener("click", () => els.headInput.focus());
-    els.headSize.addEventListener("input", () => {
-      state.headSize = Number(els.headSize.value);
-      els.headSizeVal.textContent = state.headSize;
+    // tamaño de texto estilo Word: se escribe la cantidad; Enter/blur confirman
+    const applyHeadSize = (value, syncInput) => {
+      const n = Math.round(Number(value));
+      if (!Number.isFinite(n)) return false;
+      const clamped = Math.min(HEAD_SIZE_MAX, Math.max(HEAD_SIZE_MIN, n));
+      state.headSize = clamped;
+      if (syncInput && els.headSize) els.headSize.value = clamped;
       clearTimeout(headTimer);
-      headTimer = setTimeout(() => paintText(els.headText), 40);
+      headTimer = setTimeout(() => paintText(els.headText), 30);
+      return true;
+    };
+    els.headSize.addEventListener("input", () => {
+      const raw = els.headSize.value.trim();
+      if (raw === "") return; // espera a que termine de escribir
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= HEAD_SIZE_MIN && n <= HEAD_SIZE_MAX) applyHeadSize(n, false);
     });
+    els.headSize.addEventListener("change", () => applyHeadSize(els.headSize.value, true));
+    els.headSize.addEventListener("blur", () => applyHeadSize(els.headSize.value, true));
+    els.headSize.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyHeadSize(els.headSize.value, true);
+        els.headSize.blur();
+      }
+    });
+    if (els.headFit) els.headFit.addEventListener("click", fitHeadToBox);
 
     $$("#headColorRow [data-color]").forEach((btn) => {
       btn.addEventListener("click", () => setHeadColor(btn.dataset.color));
@@ -5395,7 +5587,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     els.scorersInputB.value = state.scorers.b;
     els.headInput.value = state.headline;
     els.headSize.value = state.headSize;
-    els.headSizeVal.textContent = state.headSize;
     els.stage.classList.remove("no-3d");
     setHeadColor(state.headColor, { paint: false });
     setCoverFrame(state.coverFrame, { render: false });
@@ -5433,7 +5624,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     els.scorersInputB.value = state.scorers.b;
     els.headInput.value = state.headline;
     els.headSize.value = state.headSize;
-    els.headSizeVal.textContent = state.headSize;
 
     setHeadColor(state.headColor, { paint: false });
     setCoverFrame(state.coverFrame);
