@@ -359,7 +359,7 @@ a.btn { text-decoration: none; color: inherit; }
 
 .stage-logo {
   position: absolute;
-  left: calc(49px * var(--u, 1));
+  left: calc(43px * var(--u, 1));
   top: calc(48px * var(--u, 1));
   width: calc(144px * var(--u, 1));
   height: auto;
@@ -1738,7 +1738,7 @@ input.range:focus-visible { outline: 2px solid rgba(241, 228, 189, 0.6); outline
 
 /* el logo de la marca mide lo mismo y va en la misma esquina en las 4 plantillas */
 body[data-mode="cover"] .stage-logo {
-  left: calc(49px * var(--u, 1));
+  left: calc(43px * var(--u, 1));
   right: auto;
   top: calc(48px * var(--u, 1));
   width: calc(144px * var(--u, 1));
@@ -4378,7 +4378,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   }
 
   /* caja del logo en unidades de diseño: mismo tamaño y esquina en las 4 plantillas */
-  const LOGO_BOX = { w: 144, x: 49, y: 48 };
+  const LOGO_BOX = { w: 144, x: 43, y: 48 };
 
   function paintLogoRaw() {
     const img = els.stageLogo;
