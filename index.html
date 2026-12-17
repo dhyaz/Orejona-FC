@@ -359,8 +359,8 @@ a.btn { text-decoration: none; color: inherit; }
 
 .stage-logo {
   position: absolute;
-  left: calc(56px * var(--u, 1));
-  top: calc(56px * var(--u, 1));
+  left: calc(49px * var(--u, 1));
+  top: calc(48px * var(--u, 1));
   width: calc(144px * var(--u, 1));
   height: auto;
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(241, 228, 189, 0.28));
@@ -1738,9 +1738,9 @@ input.range:focus-visible { outline: 2px solid rgba(241, 228, 189, 0.6); outline
 
 /* el logo de la marca mide lo mismo y va en la misma esquina en las 4 plantillas */
 body[data-mode="cover"] .stage-logo {
-  left: calc(56px * var(--u, 1));
+  left: calc(49px * var(--u, 1));
   right: auto;
-  top: calc(56px * var(--u, 1));
+  top: calc(48px * var(--u, 1));
   width: calc(144px * var(--u, 1));
 }
 
@@ -1748,8 +1748,8 @@ body[data-mode="cover"] .stage-logo {
 .cover-mark {
   position: absolute;
   left: auto;
-  right: calc(56px * var(--u, 1));
-  bottom: calc(56px * var(--u, 1));
+  right: calc(48px * var(--u, 1));
+  bottom: calc(48px * var(--u, 1));
   width: calc(127px * var(--u, 1));
   height: auto;
   opacity: 0.96;
@@ -3061,7 +3061,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   ];
   const COVER_PRISM_ANGLE = 135;
   /* Portada sin marco: logo arriba a la izquierda y escudo Champions abajo a la derecha, pegados al borde */
-  const COVER_EDGE = 56;
+  const COVER_EDGE = 48;
   const COVER_SIZE = 127;
   /* el escudo UEFA es vector: un solo trazo que se tiñe con el mismo prisma del marco */
 
@@ -3183,7 +3183,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     const src = coverMarkTint;
     if (!src) return makeCanvas(2, 2);
     // el relieve proyecta sombra hacia abajo: se compensa para que quede centrado en su esquina
-    const lift = with3d ? 22 : 8;
+    const lift = with3d ? 7 : -1;
     const fit = fitContain(src.width, src.height, { x: 0, y: -lift, w, h });
     return render3d(
       (f, fw, fh) => f.drawImage(src, 0, 0, fw, fh),
@@ -3233,6 +3233,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
     // 2 · bisel y brillo esférico sólo dentro de la silueta (nada se sale del PNG)
     const rim = Math.max(2, Math.round(Math.min(fw, fh) * 0.004));
+    // máscara ampliada: donde la esfera llega al borde del PNG, el borde de la imagen no es un canto real,
+    // así que se prolonga hacia fuera y el bisel no dibuja franjas blancas/negras a lo largo de ese borde
+    const mg = Math.max(8, rim * 4);
+    const blackExt = makeCanvas(fw + mg * 2, fh + mg * 2);
+    const bx = blackExt.getContext("2d");
+    bx.drawImage(black, mg, mg);
+    bx.drawImage(black, 0, 0, fw, 1, mg, 0, fw, mg);
+    bx.drawImage(black, 0, fh - 1, fw, 1, mg, mg + fh, fw, mg);
+    bx.drawImage(black, 0, 0, 1, fh, 0, mg, mg, fh);
+    bx.drawImage(black, fw - 1, 0, 1, fh, mg + fw, mg, mg, fh);
+    bx.drawImage(black, 0, 0, 1, 1, 0, 0, mg, mg);
+    bx.drawImage(black, fw - 1, 0, 1, 1, mg + fw, 0, mg, mg);
+    bx.drawImage(black, 0, fh - 1, 1, 1, 0, mg + fh, mg, mg);
+    bx.drawImage(black, fw - 1, fh - 1, 1, 1, mg + fw, mg + fh, mg, mg);
     const bevel = (color, dx, dy, alpha) => {
       const layer = makeCanvas(fw, fh);
       const lc = layer.getContext("2d");
@@ -3241,7 +3255,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       lc.fillStyle = color;
       lc.fillRect(0, 0, fw, fh);
       lc.globalCompositeOperation = "destination-out";
-      lc.drawImage(black, dx, dy);
+      lc.drawImage(blackExt, dx - mg, dy - mg);
       f.save();
       f.globalCompositeOperation = "source-atop";
       f.globalAlpha = alpha;
@@ -4364,7 +4378,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   }
 
   /* caja del logo en unidades de diseño: mismo tamaño y esquina en las 4 plantillas */
-  const LOGO_BOX = { w: 144, x: 56, y: 56 };
+  const LOGO_BOX = { w: 144, x: 49, y: 48 };
 
   function paintLogoRaw() {
     const img = els.stageLogo;
