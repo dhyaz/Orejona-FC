@@ -359,8 +359,8 @@ a.btn { text-decoration: none; color: inherit; }
 
 .stage-logo {
   position: absolute;
-  left: calc(70px * var(--u, 1));
-  top: calc(54px * var(--v, 1));
+  left: calc(56px * var(--u, 1));
+  top: calc(56px * var(--u, 1));
   width: calc(144px * var(--u, 1));
   height: auto;
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(241, 228, 189, 0.28));
@@ -1736,12 +1736,12 @@ input.range:focus-visible { outline: 2px solid rgba(241, 228, 189, 0.6); outline
 }
 .board-cover::before { display: none; }
 
-/* el logo de la marca respira dentro del marco (arriba a la izquierda, algo más pequeño) */
+/* el logo de la marca mide lo mismo y va en la misma esquina en las 4 plantillas */
 body[data-mode="cover"] .stage-logo {
   left: calc(56px * var(--u, 1));
   right: auto;
   top: calc(56px * var(--u, 1));
-  width: calc(127px * var(--u, 1));
+  width: calc(144px * var(--u, 1));
 }
 
 /* escudo Champions (asset del proyecto, con relieve 3D): esquina inferior derecha, espejo de tu logo (116 lado / 108 abajo) */
@@ -3182,7 +3182,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   function renderCoverMark(w, h, with3d, scale) {
     const src = coverMarkTint;
     if (!src) return makeCanvas(2, 2);
-    const fit = fitContain(src.width, src.height, { x: 0, y: 0, w, h });
+    // el relieve proyecta sombra hacia abajo: se compensa para que quede centrado en su esquina
+    const lift = with3d ? 22 : 8;
+    const fit = fitContain(src.width, src.height, { x: 0, y: -lift, w, h });
     return render3d(
       (f, fw, fh) => f.drawImage(src, 0, 0, fw, fh),
       fit, w, h, with3d,
@@ -3190,22 +3192,84 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     );
   }
 
-  /* las dos esferas de las esquinas llevan el mismo relieve 3D que los escudos */
+  /* las dos esferas de las esquinas: aspecto de esfera pulida (sombra suave + bisel y brillo
+     interiores). Sin extrusión ni copias desplazadas para que no salgan fantasmas raros. */
   function renderCoverBall(img, w, h, with3d, scale, bottomAlign) {
     if (!img || !img.naturalWidth) return makeCanvas(2, 2);
-    const minSide = Math.min(w, h);
-    const depth = Math.max(8, Math.round(minSide * 0.04));
-    const fit = fitContain(img.naturalWidth, img.naturalHeight, {
-      x: 0,
-      y: bottomAlign ? -depth : 0,
-      w,
-      h,
-    });
-    return render3d(
-      (f, fw, fh) => f.drawImage(img, 0, 0, fw, fh),
-      fit, w, h, with3d,
-      { minDepth: depth, depthK: 0, scale, shade: 0.3, rim: 0.85, bevel: 0.9 }
-    );
+    const s = scale ?? RS ?? CREST_DPR;
+    const W = Math.round((w + CREST_PAD * 2) * s);
+    const H = Math.round((h + CREST_PAD * 2) * s);
+    const out = makeCanvas(W, H);
+    const ctx = out.getContext("2d");
+    const fit = fitContain(img.naturalWidth, img.naturalHeight, { x: 0, y: 0, w, h });
+    const fw = Math.max(2, Math.round(fit.w * s));
+    const fh = Math.max(2, Math.round(fit.h * s));
+    const ox = Math.round((CREST_PAD + fit.x) * s);
+    const oy = Math.round((CREST_PAD + fit.y) * s);
+    const face = makeCanvas(fw, fh);
+    const f = face.getContext("2d");
+    f.imageSmoothingQuality = "high";
+    f.drawImage(img, 0, 0, fw, fh);
+    if (!with3d) {
+      ctx.drawImage(face, ox, oy);
+      return out;
+    }
+
+    // 1 · sombra suave hacia el centro del cartel (da volumen sin dejar copias fantasma)
+    const black = makeCanvas(fw, fh);
+    const bg = black.getContext("2d");
+    bg.drawImage(face, 0, 0);
+    bg.globalCompositeOperation = "source-in";
+    bg.fillStyle = "#000";
+    bg.fillRect(0, 0, fw, fh);
+    const inward = bottomAlign ? 1 : -1;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 26 * s;
+    ctx.shadowOffsetX = inward * 12 * s;
+    ctx.shadowOffsetY = bottomAlign ? -10 * s : 10 * s;
+    ctx.drawImage(black, ox - W * 3, oy);
+    ctx.restore();
+
+    // 2 · bisel y brillo esférico sólo dentro de la silueta (nada se sale del PNG)
+    const rim = Math.max(2, Math.round(Math.min(fw, fh) * 0.004));
+    const bevel = (color, dx, dy, alpha) => {
+      const layer = makeCanvas(fw, fh);
+      const lc = layer.getContext("2d");
+      lc.drawImage(face, 0, 0);
+      lc.globalCompositeOperation = "source-in";
+      lc.fillStyle = color;
+      lc.fillRect(0, 0, fw, fh);
+      lc.globalCompositeOperation = "destination-out";
+      lc.drawImage(black, dx, dy);
+      f.save();
+      f.globalCompositeOperation = "source-atop";
+      f.globalAlpha = alpha;
+      f.drawImage(layer, 0, 0);
+      f.restore();
+    };
+    bevel("#ffffff", rim * 2, rim * 2, 0.16);
+    bevel("#ffffff", rim, rim, 0.34);
+    bevel("#000000", -rim * 2, -rim * 2, 0.2);
+    bevel("#000000", -rim, -rim, 0.32);
+
+    f.save();
+    f.globalCompositeOperation = "source-atop";
+    const g = f.createLinearGradient(0, 0, fw * 0.72, fh);
+    g.addColorStop(0, "rgba(255,255,255,0.10)");
+    g.addColorStop(0.5, "rgba(255,255,255,0)");
+    g.addColorStop(1, "rgba(0,0,0,0.16)");
+    f.fillStyle = g;
+    f.fillRect(0, 0, fw, fh);
+    f.restore();
+
+    // 3 · la esfera original encima, con un halo frío muy leve
+    ctx.save();
+    ctx.shadowColor = "rgba(140,210,255,0.22)";
+    ctx.shadowBlur = 2 * s;
+    ctx.drawImage(face, ox, oy);
+    ctx.restore();
+    return out;
   }
 
   const coverBallSig = { tr: "", bl: "" };
@@ -4299,18 +4363,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     );
   }
 
-  /* caja del logo en unidades de diseño: no depende de que el CSS ya se haya recalculado */
-  const LOGO_BOX = { w: 144, x: 70, y: 54 };
+  /* caja del logo en unidades de diseño: mismo tamaño y esquina en las 4 plantillas */
+  const LOGO_BOX = { w: 144, x: 56, y: 56 };
 
   function paintLogoRaw() {
     const img = els.stageLogo;
     if (!img.naturalWidth) return;
-    const u = STAGE_W / 1080, v = STAGE_H / 1920;
-    const cover = state.mode === "cover";
-    const w = (cover ? COVER_SIZE : LOGO_BOX.w) * u;
+    const u = STAGE_W / 1080;
+    const w = LOGO_BOX.w * u;
     const h = (w * img.naturalHeight) / img.naturalWidth;
-    const x = cover ? COVER_EDGE * u : LOGO_BOX.x * u;
-    const y = cover ? COVER_EDGE * u : LOGO_BOX.y * v;
+    const x = LOGO_BOX.x * u;
+    const y = LOGO_BOX.y * u;
     const c = renderLogo(w, h, state.effect3d);
     c.className = "logo-canvas";
     c.style.left = x - CREST_PAD + "px";
