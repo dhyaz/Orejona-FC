@@ -2428,7 +2428,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   };
   let STAGE_W = 1080;
   let STAGE_H = 1920;
-  let stageK = 1, lastRS = 0, rsTimer = 0; // escala del escenario en pantalla y última escala pintada
+  let stageK = 1, lastRS = 0, rsTimer = 0, stageToken = 0; // escala del escenario en pantalla y última escala pintada
 
   const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   [["europa", "Europa League", "Europa"], ["conference", "Conference League", "Conference"]].forEach(([id, name, label]) => {
@@ -4620,6 +4620,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       sig += "|" + w + "x" + h;
       if (el._sig === sig && el.querySelector(".text-canvas")) return; // nada cambió
       el._sig = sig;
+    } else if (!isHead) {
+      const cs0 = getComputedStyle(el);
+      const fnt = `${cs0.fontWeight} ${parseFloat(cs0.fontSize) || 60}px ${cs0.fontFamily}`;
+      const fontOk = document.fonts && document.fonts.check ? document.fonts.check(fnt) : true;
+      const sig2 = [el.textContent.trim(), fnt, cs0.letterSpacing, cs0.textTransform, w + "x" + h, state.effect3d, RS, fontOk].join("|");
+      if (el._sig === sig2 && el.querySelector(".text-canvas")) return; // nada cambió
+      el._sig = sig2;
     }
     const c = el === els.headText ? renderHeadline(el, w, h, state.effect3d) : renderTextEl(el, w, h, state.effect3d);
     c.className = "text-canvas";
@@ -4674,14 +4681,41 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   function paintCoverBalls() { return withRS(paintCoverBallsRaw); }
   function paintCoverMark() { return withRS(paintCoverMarkRaw); }
   function paintCrest(img) { return withRS(() => paintCrestRaw(img)); }
-  function paintText(el) { return withRS(() => paintTextRaw(el)); }
+  function paintText(el) {
+    const o = RS;
+    RS = Math.min(3, previewScale());
+    try { return paintTextRaw(el); } finally { RS = o; }
+  }
   function paintMic() { return withRS(paintMicRaw); }
   function schedulePreviewRepaint() {
     clearTimeout(rsTimer);
+    stageToken++; // cancela un repintado por tandas que siga en curso
     rsTimer = setTimeout(() => {
       const k = previewScale();
-      if (k !== lastRS) { lastRS = k; paintAllCrests(); }
+      if (k !== lastRS) paintAllCrestsStaged(k);
     }, 180);
+  }
+
+  /* mismo repintado que paintAllCrests, pero una pieza por vez: la pantalla no se congela al hacer zoom */
+  function paintAllCrestsStaged(k) {
+    const token = ++stageToken;
+    const jobs = [
+      ...[els.versus, els.scoreA, els.scoreB, els.scoreDash, els.scoreStatus, els.headText].map((el) => () => paintText(el)),
+      () => { renderScorers(); alignScore(); },
+      ...[els.crestA, els.crestB, els.scoreCrestA, els.scoreCrestB, els.compMark, els.scoreCompMark].map((img) => () => waitForImages([img]).then(() => paintCrest(img))),
+      () => logoReady().then(paintLogo),
+      () => paintCoverBalls(),
+      () => paintCoverMark(),
+      () => paintMic(),
+    ];
+    const next = () => {
+      if (token !== stageToken) return;
+      const job = jobs.shift();
+      if (!job) { lastRS = k; return; }
+      try { job(); } catch (err) { console.error(err); }
+      setTimeout(next, 16);
+    };
+    next();
   }
 
   function paintAllCrests() {
