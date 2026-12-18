@@ -1245,6 +1245,9 @@ a.btn { text-decoration: none; color: inherit; }
 @media (max-width: 720px) { .brand-kicker { font-size: 21px !important; } }
 .stage-viewport { user-select: none; -webkit-user-select: none; touch-action: none; }
 .stage-shell { transform-origin: center center; will-change: transform; }
+/* hasta que la página calcula la escala, el escenario va oculto (si algo fallara, aparece solo a los 4 s) */
+html:not(.is-ready) .stage-shell { visibility: hidden; animation: stageReveal 0s 4s forwards; }
+@keyframes stageReveal { to { visibility: visible; } }
 .photo-layer { position: absolute; left: 0; top: 0; max-width: none; display: none; pointer-events: none; z-index: 0; }
 .stage-viewport[data-bg="photo"] .photo-layer { display: block; }
 .stage-viewport[data-bg="photo"] .stage { background: transparent; }
@@ -3533,6 +3536,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
   /* ───────────── foto de fondo: cargar, mover, zoom ───────────── */
 
   const PHOTO_MAX = 4096;
+  let photoBackup = null; // archivo de la foto: se vuelve a dibujar si el móvil vacía el canvas al minimizar
   const photoT = { x: 0, y: 0, k: 1 };
   const viewT = { x: 0, y: 0, z: 1 };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -3625,6 +3629,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
       g.drawImage(src, 0, 0, c.width, c.height);
       if (src.close) src.close();
       state.photo = c;
+      photoBackup = file || null;
+      if (!photoBackup) c.toBlob((bl) => { if (state.photo === c) photoBackup = bl; }, "image/png");
       photoT.x = 0; photoT.y = 0; photoT.k = 1;
       layoutPhoto();
       setBg("photo");
@@ -3637,6 +3643,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
 
   function clearPhoto() {
     state.photo = null;
+    photoBackup = null;
     els.photoInput.value = "";
     els.photoLayer.width = 1;
     els.photoLayer.height = 1;
@@ -4696,6 +4703,39 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     }, 180);
   }
 
+  /* el móvil puede vaciar los canvas al minimizar: al volver se vuelve a dibujar todo (escudos, liga, marcador, logo, foto) */
+  function photoLooksBlank(c) {
+    try {
+      const g = c.getContext("2d");
+      for (let i = 1; i <= 8; i++) for (let j = 1; j <= 8; j++) {
+        if (g.getImageData(Math.floor((c.width * i) / 9), Math.floor((c.height * j) / 9), 1, 1).data[3] > 0) return false;
+      }
+      return true;
+    } catch (e) { return true; }
+  }
+  async function restorePhotoIfLost() {
+    const c = els.photoLayer;
+    if (!state.photo || state.photo !== c || !photoBackup || !photoLooksBlank(c)) return;
+    try {
+      const bmp = await createImageBitmap(photoBackup, { imageOrientation: "from-image" });
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      if (bmp.close) bmp.close();
+    } catch (err) { console.error(err); }
+  }
+  function repaintAfterResume() {
+    [els.versus, els.scoreA, els.scoreB, els.scoreDash, els.scoreStatus, els.headText].forEach((e) => { if (e) e._sig = ""; });
+    micSig = ""; coverMarkSig = ""; coverBallSig.tr = ""; coverBallSig.bl = "";
+    lastRS = 0;
+    fitStage();
+    clearTimeout(rsTimer);
+    paintAllCrestsStaged(previewScale());
+    restorePhotoIfLost();
+  }
+
   /* mismo repintado que paintAllCrests, pero una pieza por vez: la pantalla no se congela al hacer zoom */
   function paintAllCrestsStaged(k) {
     const token = ++stageToken;
@@ -5664,6 +5704,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     els.resetBtn.addEventListener("click", resetAll);
 
     window.addEventListener("resize", fitStage);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) repaintAfterResume(); });
+    window.addEventListener("pageshow", (e) => { if (e.persisted) repaintAfterResume(); });
     if (window.ResizeObserver) new ResizeObserver(fitStage).observe(els.viewport);
     document.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -5751,6 +5793,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:has(inp
     setFormat(state.format, { silent: true });
     setMode(state.mode);
     fitStage();
+    document.documentElement.classList.add("is-ready");
 
     document.fonts.ready.then(() => {
       fitStage();
